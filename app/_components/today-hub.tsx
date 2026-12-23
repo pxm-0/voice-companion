@@ -47,7 +47,7 @@ export function TodayHub({ data }: TodayHubProps) {
   const modeMenuRef = useRef<HTMLDivElement | null>(null)
   const prevViewStateRef = useRef<'idle' | 'connecting' | 'listening' | 'processing' | 'responding' | null>(null)
 
-  const { connected, connecting, connect, disconnect, updateInstructions, setMode } = useRealTime({
+  const { connected, connecting, sessionId, connect, disconnect, updateInstructions, setMode } = useRealTime({
     onTurnGuidance: setGuidanceEvent,
   })
 
@@ -131,6 +131,9 @@ export function TodayHub({ data }: TodayHubProps) {
     }
   }, [connected, instructions, updateInstructions])
 
+  // Empty turns only hold a place until their transcript arrives.
+  const visibleTurns = turns.filter((turn) => turn.text.trim().length > 0)
+
   const isHighEmotion =
     guidanceEvent?.state.emotion === "high" || guidanceEvent?.state.intent === "vent"
 
@@ -181,6 +184,7 @@ export function TodayHub({ data }: TodayHubProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          sessionId: sessionId ?? undefined,
           startedAt: sessionStartedAt,
           endedAt,
           turns: turnsToPersist,
@@ -339,12 +343,12 @@ export function TodayHub({ data }: TodayHubProps) {
                     aria-atomic="false"
                   >
                     <div className="space-y-3">
-                      {turns.length === 0 ? (
+                      {visibleTurns.length === 0 ? (
                         <p className="py-8 text-center text-sm text-[#7a6858]">
                           Your words will appear here as you speak.
                         </p>
                       ) : (
-                        turns.map((turn) => (
+                        visibleTurns.map((turn) => (
                           <article
                             key={turn.id}
                             className={`animate-slide-up max-w-[90%] rounded-xl border px-4 py-3 ${
@@ -357,7 +361,7 @@ export function TodayHub({ data }: TodayHubProps) {
                               {turn.role === "user" ? "You" : "Eli"}
                             </span>
                             <p className="mt-2 whitespace-pre-wrap text-sm leading-7">
-                              {turn.text || "…"}
+                              {turn.text}
                             </p>
                           </article>
                         ))

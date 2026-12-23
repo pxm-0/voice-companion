@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import {
   initRealTime,
   stopRealTime,
+  updateRealtimeGuidance,
   updateRealtimeMode,
   updateRealtimeSessionInstructions,
-  sendRealtimeEvent,
 } from "./client"
 import { setCurrentMode, setCurrentSessionId, flushExtractionBuffer } from "./handlers"
-import { getResponseDelay } from "@/lib/timing"
 import type { CompanionMode } from "@/lib/session-types"
 import type { ConversationState } from "@/lib/state"
 import type { TurnGuidance } from "@/lib/turn"
@@ -22,7 +21,7 @@ type UseRealTimeOptions = {
 }
 
 function buildInstructionFragment(
-  style: "reflective" | "collaborative" | "brief" | "silent",
+  style: TurnGuidance["responseStyle"],
   shouldAskQuestion: boolean,
 ): string {
   switch (style) {
@@ -34,8 +33,6 @@ function buildInstructionFragment(
         : "Think alongside the user. Stay collaborative and engaged. Keep your response concise."
     case "brief":
       return "The user is journaling. Acknowledge briefly and warmly, then let them continue. Do not ask questions."
-    case "silent":
-      return ""
   }
 }
 
@@ -46,7 +43,7 @@ export function useRealTime(options?: UseRealTimeOptions) {
   const sessionIdRef = useRef<string | null>(null)
   const onTurnGuidanceRef = useRef(options?.onTurnGuidance)
   onTurnGuidanceRef.current = options?.onTurnGuidance
-  const lastResponseStyleRef = useRef<string | null>(null)
+  const lastFragmentRef = useRef<string | null>(null)
 
   // Listen for behavior layer guidance events — Phase 3: activate behavior layer
   useEffect(() => {
@@ -57,26 +54,12 @@ export function useRealTime(options?: UseRealTimeOptions) {
       // Forward to external callback if provided
       onTurnGuidanceRef.current?.({ state, guidance })
 
-      // Skip if style hasn't changed (avoid spamming session.update)
-      if (guidance.responseStyle === lastResponseStyleRef.current) return
-      lastResponseStyleRef.current = guidance.responseStyle
-
-      // Suppression: cancel any in-progress assistant response
-      if (guidance.shouldSuppressResponse) {
-        sendRealtimeEvent({ type: "response.cancel" })
-        return
-      }
-
-      if (guidance.responseStyle === "silent") return
-
-      // Build instruction fragment for this state
+      // Skip if guidance hasn't changed (avoid spamming session.update)
       const fragment = buildInstructionFragment(guidance.responseStyle, guidance.shouldAskQuestion)
+      if (fragment === lastFragmentRef.current) return
+      lastFragmentRef.current = fragment
 
-      // Apply suggestedDelay before sending session.update
-      const delay = getResponseDelay(state)
-      setTimeout(() => {
-        updateRealtimeSessionInstructions(fragment)
-      }, delay)
+      updateRealtimeGuidance(fragment)
     }
 
     window.addEventListener("turn:guidance", onGuidance)
@@ -106,6 +89,8 @@ export function useRealTime(options?: UseRealTimeOptions) {
     if (connected || connecting) return
 
     setConnecting(true)
+    setCurrentSessionId(null)
+    lastFragmentRef.current = null
 
     try {
       // Pre-create the session to get a sessionId for attribution
@@ -138,10 +123,15 @@ export function useRealTime(options?: UseRealTimeOptions) {
     setConnecting(false)
   }
 
-  const updateInstructions = (instructions: string) => {
-    if (!connected) return
-    updateRealtimeSessionInstructions(instructions)
-  }
+  // Stable identity: callers use this in effect deps, and each call sends a session.update.
+  const updateInstructions = useCallback(
+    (instructions: string) => {
+      if (!connected) return
+      lastFragmentRef.current = null
+      updateRealtimeSessionInstructions(instructions)
+    },
+    [connected],
+  )
 
   const setMode = (mode: CompanionMode) => {
     setCurrentMode(mode)

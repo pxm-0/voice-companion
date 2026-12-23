@@ -8,7 +8,7 @@ async function callOpenAI(prompt: string): Promise<string | null> {
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) return null
 
-  const model = process.env.OPENAI_SUMMARY_MODEL || "gpt-5.4-nano"
+  const model = process.env.OPENAI_SUMMARY_MODEL || "gpt-6-luna"
 
   try {
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
@@ -19,7 +19,7 @@ async function callOpenAI(prompt: string): Promise<string | null> {
       },
       body: JSON.stringify({
         model,
-        temperature: 0.4,
+        reasoning_effort: "none",
         messages: [
           {
             role: "system",

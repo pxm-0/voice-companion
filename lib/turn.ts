@@ -17,14 +17,12 @@ export type TurnInput = {
   text: string
   state: ConversationState
   mode: CompanionMode
-  isInterrupting?: boolean
 }
 
 export type TurnGuidance = {
   shouldRespond: boolean
   shouldAskQuestion: boolean
-  shouldSuppressResponse: boolean
-  responseStyle: "reflective" | "collaborative" | "brief" | "silent"
+  responseStyle: "reflective" | "collaborative" | "brief"
   suggestedDelay: number // ms
 }
 
@@ -35,25 +33,13 @@ export type TurnGuidance = {
  * This is consumed by the realtime layer to adjust session behavior dynamically.
  */
 export function handleTurn(input: TurnInput): TurnGuidance {
-  const { state, mode, isInterrupting = false } = input
-
-  // Interruption: always stop and yield
-  if (isInterrupting) {
-    return {
-      shouldRespond: false,
-      shouldAskQuestion: false,
-      shouldSuppressResponse: true,
-      responseStyle: "silent",
-      suggestedDelay: 0,
-    }
-  }
+  const { state, mode } = input
 
   // Journal quietly: mostly silent, no steering
   if (mode === "journal_quietly") {
     return {
       shouldRespond: true,
       shouldAskQuestion: false,
-      shouldSuppressResponse: false,
       responseStyle: "brief",
       suggestedDelay: 600,
     }
@@ -64,7 +50,6 @@ export function handleTurn(input: TurnInput): TurnGuidance {
     return {
       shouldRespond: true,
       shouldAskQuestion: false,
-      shouldSuppressResponse: false,
       responseStyle: "reflective",
       suggestedDelay: 800,
     }
@@ -75,7 +60,6 @@ export function handleTurn(input: TurnInput): TurnGuidance {
     return {
       shouldRespond: true,
       shouldAskQuestion: false,
-      shouldSuppressResponse: false,
       responseStyle: "reflective",
       suggestedDelay: 600,
     }
@@ -86,7 +70,6 @@ export function handleTurn(input: TurnInput): TurnGuidance {
     return {
       shouldRespond: true,
       shouldAskQuestion: mode === "think_with_me",
-      shouldSuppressResponse: false,
       responseStyle: "collaborative",
       suggestedDelay: 200,
     }
@@ -97,7 +80,6 @@ export function handleTurn(input: TurnInput): TurnGuidance {
     return {
       shouldRespond: true,
       shouldAskQuestion: state.intent === "reflect",
-      shouldSuppressResponse: false,
       responseStyle: "reflective",
       suggestedDelay: 400,
     }
@@ -107,7 +89,6 @@ export function handleTurn(input: TurnInput): TurnGuidance {
   return {
     shouldRespond: true,
     shouldAskQuestion: true,
-    shouldSuppressResponse: false,
     responseStyle: "collaborative",
     suggestedDelay: 200,
   }

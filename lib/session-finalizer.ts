@@ -274,6 +274,7 @@ async function pruneOldTranscripts(userId: string) {
     where: {
       userId,
       transcriptRetained: true,
+      status: { not: SessionStatus.IN_PROGRESS },
     },
     orderBy: [{ endedAt: "desc" }, { createdAt: "desc" }],
     skip: MAX_RETAINED_TRANSCRIPTS,
@@ -439,9 +440,9 @@ export async function finalizeSession(body: unknown, userId: string, existingSes
   let session: { id: string }
 
   if (existingSessionId) {
-    // Update the pre-created IN_PROGRESS session
-    const updatedSession = await prisma.journalSession.update({
-      where: { id: existingSessionId, userId },
+    // Only an IN_PROGRESS session can be finalized, so a repeated request can't duplicate turns
+    session = await prisma.journalSession.update({
+      where: { id: existingSessionId, userId, status: SessionStatus.IN_PROGRESS },
       data: {
         startedAt,
         endedAt,
@@ -451,15 +452,11 @@ export async function finalizeSession(body: unknown, userId: string, existingSes
         status: SessionStatus.PROCESSING,
         turnCount: turns.length,
         transcriptRetained: true,
+        turns: {
+          create: turns,
+        },
       },
     })
-    // Create turns separately — update doesn't support nested create on relations
-    if (turns.length > 0) {
-      await prisma.sessionTurn.createMany({
-        data: turns.map((t) => ({ ...t, sessionId: existingSessionId })),
-      })
-    }
-    session = updatedSession
   } else {
     session = await prisma.journalSession.create({
       data: {
@@ -622,7 +619,7 @@ export async function finalizeSession(body: unknown, userId: string, existingSes
 
 export async function getSessionList(userId: string) {
   const sessions = await prisma.journalSession.findMany({
-    where: { userId },
+    where: { userId, status: { not: SessionStatus.IN_PROGRESS } },
     orderBy: [{ endedAt: "desc" }, { createdAt: "desc" }],
     include: {
       summary: true,
@@ -703,6 +700,7 @@ export async function getTodayHubData(userId: string): Promise<TodayHubData> {
     prisma.journalSession.findMany({
       where: {
         userId,
+        status: { not: SessionStatus.IN_PROGRESS },
         entryDate: {
           gte: start,
           lt: end,

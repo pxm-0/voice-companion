@@ -226,9 +226,9 @@ User ends session
 
 | Role | Model |
 |---|---|
-| Realtime voice conversation | `gpt-realtime-mini` |
-| Signal extraction (live + post-session) | `gpt-5.4-nano` |
-| Post-session summary + artifact | `OPENAI_SUMMARY_MODEL` (default: `gpt-5.4-nano`) |
+| Realtime voice conversation | `gpt-realtime-2.1-mini` |
+| Signal extraction (live + post-session) | `gpt-6-luna` |
+| Post-session summary + artifact | `OPENAI_SUMMARY_MODEL` (default: `gpt-6-luna`) |
 
 ---
 
@@ -292,7 +292,7 @@ User ends session
 - NextAuth: `AUTH_SECRET`
 
 ### Optional
-- `OPENAI_SUMMARY_MODEL` (defaults to `gpt-5.4-nano`)
+- `OPENAI_SUMMARY_MODEL` (defaults to `gpt-6-luna`)
 - `SKIP_AUTH_FOR_DEV=true` (local dev only, never in production)
 
 ### Not needed on Vercel

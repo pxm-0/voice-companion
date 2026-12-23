@@ -116,7 +116,8 @@ export async function upsertMemories(
  * Apply time-based decay to all non-pinned active memories.
  * Called as a background step after each session finalize.
  *
- * Decay formula: newWeight = weight * DECAY_RATE_PER_WEEK ^ weeksSinceLastSeen
+ * Decay formula: newWeight = weight * DECAY_RATE_PER_WEEK ^ weeksSinceLastDecay
+ * Each run only charges for time since the row was last written, so repeat runs don't compound.
  * Memories below DEACTIVATE_THRESHOLD are set active=false (soft-deleted).
  */
 export async function decayMemories(userId: string): Promise<{
@@ -129,18 +130,17 @@ export async function decayMemories(userId: string): Promise<{
 
   const candidates = await prisma.profileMemory.findMany({
     where: { userId, active: true, pinned: false },
-    select: { id: true, weight: true, lastSeenAt: true },
+    select: { id: true, weight: true, lastSeenAt: true, updatedAt: true },
   })
 
   for (const memory of candidates) {
-    const weeksSinceLastSeen =
-      (now - memory.lastSeenAt.getTime()) / MS_PER_WEEK
+    const graceEndsAt = memory.lastSeenAt.getTime() + DECAY_GRACE_WEEKS * MS_PER_WEEK
+    const weeksToDecay = (now - Math.max(graceEndsAt, memory.updatedAt.getTime())) / MS_PER_WEEK
 
     // Skip memories seen within the grace period
-    if (weeksSinceLastSeen < DECAY_GRACE_WEEKS) continue
+    if (weeksToDecay <= 0) continue
 
-    const weeksAfterGrace = weeksSinceLastSeen - DECAY_GRACE_WEEKS
-    const newWeight = memory.weight * Math.pow(DECAY_RATE_PER_WEEK, weeksAfterGrace)
+    const newWeight = memory.weight * Math.pow(DECAY_RATE_PER_WEEK, weeksToDecay)
 
     if (newWeight < DEACTIVATE_THRESHOLD) {
       await prisma.profileMemory.update({

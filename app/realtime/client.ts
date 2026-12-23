@@ -14,6 +14,8 @@ let localStream: MediaStream | null = null
 let audioEl: HTMLAudioElement | null = null
 let pendingRealtimeEvents: string[] = []
 let sessionVersion = 0
+let baseInstructions = ""
+let guidanceFragment = ""
 
 function flushPendingRealtimeEvents() {
   if (!dc || dc.readyState !== "open" || pendingRealtimeEvents.length === 0) {
@@ -38,13 +40,28 @@ export function sendRealtimeEvent(event: Record<string, unknown>) {
   pendingRealtimeEvents.push(payload)
 }
 
+// session.update replaces the whole prompt, so guidance is always sent with the base instructions.
+function sendInstructions() {
+  sendRealtimeEvent({
+    type: "session.update",
+    session: {
+      type: "realtime",
+      instructions: [baseInstructions, guidanceFragment].filter(Boolean).join("\n\n"),
+    },
+  })
+}
+
 export function updateRealtimeSessionInstructions(instructions: string) {
   if (!instructions.trim()) return
 
-  sendRealtimeEvent({
-    type: "session.update",
-    session: { instructions },
-  })
+  baseInstructions = instructions
+  guidanceFragment = ""
+  sendInstructions()
+}
+
+export function updateRealtimeGuidance(fragment: string) {
+  guidanceFragment = fragment
+  sendInstructions()
 }
 
 export function updateRealtimeMode(mode: CompanionMode) {
