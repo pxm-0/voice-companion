@@ -65,7 +65,7 @@ connect
   → thread sessionId into all extraction events
 
 every 5 turns
-  → live signal extraction (gpt-5.4-nano)
+  → live signal extraction (gpt-6-luna)
   → atomic memories upserted mid-session
 
 hang up
@@ -96,7 +96,7 @@ Modes route into the behavior layer to produce different response density, pacin
 |---|---|
 | Framework | Next.js (App Router) |
 | Voice | OpenAI Realtime API (WebRTC) |
-| Intelligence | gpt-5.4-nano (extraction + summaries) |
+| Intelligence | gpt-6-luna (extraction + summaries) |
 | Database | Prisma + Neon Postgres |
 | Auth | NextAuth — Google + GitHub OAuth |
 | Hosting | Vercel |
@@ -127,9 +127,9 @@ lib/
 
 | Role | Model |
 |---|---|
-| Live voice conversation | `gpt-realtime-mini` |
-| Mid-session signal extraction | `gpt-5.4-nano` |
-| Post-session summary + artifact | `gpt-5.4-nano` (configurable via `OPENAI_SUMMARY_MODEL`) |
+| Live voice conversation | `gpt-realtime-2.1-mini` |
+| Mid-session signal extraction | `gpt-6-luna` |
+| Post-session summary + artifact | `gpt-6-luna` (configurable via `OPENAI_SUMMARY_MODEL`) |
 
 ---
 

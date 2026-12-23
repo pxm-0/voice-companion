@@ -79,9 +79,9 @@ export function emitTranscriptEvent(
 
 // ─── Behavior dispatch ───────────────────────────────────────────────────────
 
-function emitTurnGuidance(text: string, isInterrupting = false) {
+function emitTurnGuidance(text: string) {
   const state = detectState(text)
-  const guidance = handleTurn({ text, state, mode: currentMode, isInterrupting })
+  const guidance = handleTurn({ text, state, mode: currentMode })
   window.dispatchEvent(
     new CustomEvent("turn:guidance", { detail: { state, guidance } }),
   )
@@ -135,7 +135,6 @@ export function resetAssistantState() {
   assistantTextBuffer = ""
   assistantHasAudioTranscript = false
   assistantTurnFinalized = false
-  currentSessionId = null
   userTurnBuffer = []
 }
 
@@ -150,6 +149,22 @@ export function handleServerEvent(data: Record<string, unknown>) {
     console.log("Realtime event:", eventType, data)
   }
 
+  if (eventType === "error") {
+    console.error("Realtime API error:", data.error)
+    return
+  }
+
+  // Transcripts can arrive after the reply starts, so hold the user's place in the turn order.
+  if (eventType === "input_audio_buffer.committed" && typeof data.item_id === "string") {
+    emitTranscriptEvent("transcript:update", {
+      id: `user-${data.item_id}`,
+      role: "user",
+      text: "",
+      status: "streaming",
+    })
+    return
+  }
+
   if (eventType === "conversation.item.input_audio_transcription.completed") {
     const text =
       typeof data.transcript === "string"
@@ -159,21 +174,15 @@ export function handleServerEvent(data: Record<string, unknown>) {
           : ""
     if (!text || !text.trim()) return
 
-    // Detect if user interrupted the assistant mid-response
-    const isInterrupting = activeAssistantTurnId !== null && !assistantTurnFinalized
-    if (isInterrupting) {
-      finalizeAssistantTurn()
-    }
-
     emitTranscriptEvent("transcript:final", {
-      id: nextTurnId("user"),
+      id: typeof data.item_id === "string" ? `user-${data.item_id}` : nextTurnId("user"),
       role: "user",
       text,
       status: "final",
     })
 
     // Behavior layer: state detection + turn guidance
-    emitTurnGuidance(text, isInterrupting)
+    emitTurnGuidance(text)
 
     // Accumulate for extraction tick
     checkExtractionTick(text)

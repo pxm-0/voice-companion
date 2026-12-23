@@ -257,7 +257,7 @@ export async function generateSessionSummary(
     throw new Error("OPENAI_API_KEY is required for summary generation.")
   }
 
-  const model = process.env.OPENAI_SUMMARY_MODEL || "gpt-5.4-nano"
+  const model = process.env.OPENAI_SUMMARY_MODEL || "gpt-6-luna"
 
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -267,7 +267,7 @@ export async function generateSessionSummary(
     },
     body: JSON.stringify({
       model,
-      temperature: 0.3,
+      reasoning_effort: "none",
       messages: [
         {
           role: "system",

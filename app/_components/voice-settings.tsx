@@ -2,19 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { useState } from "react"
-
-const VOICES = [
-  { value: "alloy", label: "Alloy — Warm and friendly" },
-  { value: "breeze", label: "Breeze — Calm and soothing" },
-  { value: "cinnamon", label: "Cinnamon — Warm and grounded" },
-  { value: "echo", label: "Echo — Clear and balanced" },
-  { value: "juniper", label: "Juniper — Gentle and thoughtful" },
-  { value: "marin", label: "Marin — Bright and engaging" },
-  { value: "sage", label: "Sage — Wise and grounded" },
-  { value: "shimmer", label: "Shimmer — Energetic and uplifting" },
-] as const
-
-type VoiceValue = (typeof VOICES)[number]["value"]
+import { DEFAULT_VOICE, VOICES, isAllowedVoice } from "@/lib/voices"
 
 type VoiceSettingsProps = {
   initialVoice: string
@@ -22,12 +10,12 @@ type VoiceSettingsProps = {
 
 export function VoiceSettings({ initialVoice }: VoiceSettingsProps) {
   const router = useRouter()
-  const [selected, setSelected] = useState<string>(initialVoice)
+  const [selected, setSelected] = useState<string>(isAllowedVoice(initialVoice) ? initialVoice : DEFAULT_VOICE)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function handleChange(event: React.ChangeEvent<HTMLSelectElement>) {
-    const voice = event.target.value as VoiceValue
+    const voice = event.target.value
     setSelected(voice)
     setSaving(true)
     setError(null)

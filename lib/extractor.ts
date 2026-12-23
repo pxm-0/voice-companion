@@ -1,7 +1,7 @@
 /**
  * lib/extractor.ts — Atomic signal extractor
  *
- * Extracts one meaningful memory signal per conversation turn using gpt-5.4-nano.
+ * Extracts one meaningful memory signal per conversation turn using gpt-6-luna.
  * Designed to be fast and cheap — max 1 signal per call, skips low-confidence results.
  *
  * In Phase 1: called at session end alongside summary generation.
@@ -90,7 +90,7 @@ export async function extractSignal(text: string): Promise<AtomicSignal | null> 
   const trimmed = text.trim()
   if (trimmed.length < 10) return null
 
-  const model = "gpt-5.4-nano"
+  const model = "gpt-6-luna"
 
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -100,7 +100,7 @@ export async function extractSignal(text: string): Promise<AtomicSignal | null> 
     },
     body: JSON.stringify({
       model,
-      temperature: 0.1,
+      reasoning_effort: "none",
       messages: [
         {
           role: "system",

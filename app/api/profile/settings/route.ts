@@ -1,23 +1,7 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 import { prisma } from "@/lib/prisma"
-
-const ALLOWED_VOICES = [
-  "alloy",
-  "breeze",
-  "cinnamon",
-  "echo",
-  "juniper",
-  "marin",
-  "sage",
-  "shimmer",
-] as const
-
-type AllowedVoice = (typeof ALLOWED_VOICES)[number]
-
-function isAllowedVoice(value: unknown): value is AllowedVoice {
-  return typeof value === "string" && (ALLOWED_VOICES as readonly string[]).includes(value)
-}
+import { VOICES, isAllowedVoice } from "@/lib/voices"
 
 export async function GET() {
   try {
@@ -55,7 +39,7 @@ export async function PATCH(req: Request) {
     if (!isAllowedVoice(voicePreference)) {
       return NextResponse.json(
         {
-          error: `Invalid voicePreference. Must be one of: ${ALLOWED_VOICES.join(", ")}`,
+          error: `Invalid voicePreference. Must be one of: ${VOICES.map((voice) => voice.value).join(", ")}`,
         },
         { status: 400 }
       )
